@@ -33,15 +33,6 @@ class Config:
 
     def _load_env_file(self):
         """Load .env file if exists, or Streamlit secrets."""
-        # Try Streamlit secrets first (for cloud deployment)
-        try:
-            import streamlit as st
-            if hasattr(st, 'secrets'):
-                # Running in Streamlit, use secrets
-                return
-        except ImportError:
-            pass
-
         # Try python-dotenv
         try:
             from dotenv import load_dotenv
@@ -88,7 +79,12 @@ class Config:
         # Load optional configurations from environment
         self.GEMINI_MODEL = os.environ.get('GEMINI_MODEL', self.GEMINI_MODEL)
         self.THINKING_LEVEL = os.environ.get('THINKING_LEVEL', self.THINKING_LEVEL)
-        self.MAX_TOOL_ITERATIONS = int(os.environ.get('MAX_TOOL_ITERATIONS', str(self.MAX_TOOL_ITERATIONS)))
+        try:
+            self.MAX_TOOL_ITERATIONS = int(os.environ.get("MAX_TOOL_ITERATIONS", str(self.MAX_TOOL_ITERATIONS)))
+        except ValueError as exc:
+            raise ConfigurationError("MAX_TOOL_ITERATIONS must be a positive integer") from exc
+        if self.MAX_TOOL_ITERATIONS <= 0:
+            raise ConfigurationError("MAX_TOOL_ITERATIONS must be positive")
 
         # Create reports directory if it doesn't exist
         self.REPORTS_DIR.mkdir(exist_ok=True)

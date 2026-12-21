@@ -1,6 +1,7 @@
 """Event system for workflow progress tracking."""
 from dataclasses import dataclass
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Optional, Mapping
+from types import MappingProxyType
 from enum import Enum
 
 
@@ -12,23 +13,42 @@ class PhaseStatus(Enum):
     FAILED = "failed"
 
 
-@dataclass
+def _freeze(value):
+    """Recursively snapshot JSON-like event data without exposing mutable aliases."""
+    if isinstance(value, Mapping):
+        return MappingProxyType({key: _freeze(item) for key, item in value.items()})
+    if isinstance(value, (list, tuple)):
+        return tuple(_freeze(item) for item in value)
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    raise TypeError("Event data must be JSON-compatible")
+
+
+@dataclass(frozen=True, slots=True)
 class PhaseEvent:
     """Event emitted during phase execution."""
     phase_number: str  # "1", "1.1", "2", "3", "4", "5"
     phase_name: str
     status: PhaseStatus
-    data: Optional[dict] = None
+    data: Optional[Mapping[str, Any]] = None
     message: Optional[str] = None
 
+    def __post_init__(self):
+        """Snapshot payload on construction."""
+        object.__setattr__(self, "data", _freeze(self.data))
 
-@dataclass
+
+@dataclass(frozen=True, slots=True)
 class ToolCallEvent:
     """Event emitted during tool calls in Phase 3."""
     tool_name: str
-    arguments: dict
+    arguments: Mapping[str, Any]
     result_preview: str  # First 100 chars of result
     timestamp: str
+
+    def __post_init__(self):
+        """Snapshot tool arguments on construction."""
+        object.__setattr__(self, "arguments", _freeze(self.arguments))
 
 
 class WorkflowEventHandler:

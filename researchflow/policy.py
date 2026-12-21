@@ -62,7 +62,7 @@ class Rule:
         return OPS[self.op](state.value(self.field), self.literal)
 
 
-class Diagnostics(ErrorListener):
+class Diagnostics(ErrorListener):  # type: ignore[misc]
     """Collect lexer/parser diagnostics; reject partial scripts."""
     def __init__(self) -> None:
         self.errors: list[str] = []
@@ -93,7 +93,7 @@ def parse_script(script: str) -> tuple[Rule, ...]:
     parser = ResearchFlowRulesParser(CommonTokenStream(lexer))
     parser.removeErrorListeners()
     parser.addErrorListener(errors)
-    tree = parser.script()
+    tree = parser.script()  # type: ignore[no-untyped-call]
     if errors.errors:
         raise PolicySyntaxError("; ".join(errors.errors))
     try:

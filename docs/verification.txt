@@ -1,0 +1,21 @@
+test_event_snapshot_does_not_alias_nested_argument (test_baseline_regressions.BaselineRegressions.test_event_snapshot_does_not_alias_nested_argument) ... ok
+test_last_iteration_text_is_not_discarded (test_baseline_regressions.BaselineRegressions.test_last_iteration_text_is_not_discarded) ... ok
+test_reflection_retains_first_round_sources (test_baseline_regressions.BaselineRegressions.test_reflection_retains_first_round_sources) ... ok
+test_actual_parallel_calls_and_order (test_construction.ConcurrencyTests.test_actual_parallel_calls_and_order) ... ok
+test_retry_empty_unknown (test_construction.ConcurrencyTests.test_retry_empty_unknown) ... ok
+test_ledger_atomicity (test_construction.DomainTests.test_ledger_atomicity) ... ok
+test_partitions_and_immutable (test_construction.DomainTests.test_partitions_and_immutable) ... ok
+test_recursive_tree_and_defensive_copy (test_construction.DomainTests.test_recursive_tree_and_defensive_copy) ... ok
+test_source_syntax_not_truth (test_construction.DomainTests.test_source_syntax_not_truth) ... ok
+test_actual_antlr_and_recovery (test_construction.PolicyTests.test_actual_antlr_and_recovery) ... ok
+test_all_ten_actions_and_custom_data (test_construction.PolicyTests.test_all_ten_actions_and_custom_data) ... ok
+test_numeric_partition_and_boolean (test_construction.PolicyTests.test_numeric_partition_and_boolean) ... ok
+test_original_phases_use_real_tool_adapter_and_synthesis (test_construction.RealWorkflowTests.test_original_phases_use_real_tool_adapter_and_synthesis)
+Run genuine original phase functions; only Gemini/Tavily boundary is mocked. ... ok
+test_standard_two_round_limit_and_original_clarification (test_construction.RealWorkflowTests.test_standard_two_round_limit_and_original_clarification) ... ok
+test_strict_rejects_approval_and_insufficient_evidence (test_construction.RealWorkflowTests.test_strict_rejects_approval_and_insufficient_evidence) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 0.140s
+
+OK

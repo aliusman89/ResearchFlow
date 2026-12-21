@@ -2,7 +2,8 @@ import requests
 from tools import web_search, arxiv_search, fetch_url
 from function_declarations import web_search_dec, fetch_url_dec, arxiv_search_dec
 from config import get_config
-import os
+from copy import deepcopy
+from researchflow.concurrent_tools import execute_batch
 import json
 
 available_functions = {
@@ -11,7 +12,8 @@ available_functions = {
   'fetch_url' : fetch_url,
 }
 
-def generate_response(messages, model=None, thinking_level=None, tools = []):
+def generate_response(messages, model=None, thinking_level=None, tools=None):
+    """Call the original Gemini API. Requires valid configuration and model messages."""
     try:
       config = get_config()
       model = model or config.GEMINI_MODEL
@@ -35,23 +37,24 @@ def generate_response(messages, model=None, thinking_level=None, tools = []):
               {"functionDeclarations": tools}
           ]
 
-      response = requests.post(url = url, headers = headers, json = payload)
+      response = requests.post(url=url, headers=headers, json=payload, timeout=90)
       response.raise_for_status()
       return response.json()
     
     except Exception as e:
-      raise Exception(f"Failed to generate response: {str(e)}")
+      raise RuntimeError(f"Failed to generate response: {type(e).__name__}") from None
 
-def prepare_message(user_message = "", model_message = "", tool_calls = [], tools_response= []):
+def prepare_message(user_message="", model_message="", tool_calls=None, tools_response=None):
+    """Construct a protocol message; copy mutable tool data."""
     
     if user_message:
        return {"role":"user", "parts":[{"text":user_message}]} 
     elif model_message:
        return {"role":"model", "parts":[{"text":model_message}]}
     elif tool_calls:
-       return {"role":"model", "parts":tool_calls}
+       return {"role":"model", "parts":deepcopy(tool_calls)}
     elif tools_response:
-       return {"role":"user", "parts":tools_response}
+       return {"role":"user", "parts":deepcopy(tools_response)}
     
 def extract_content(response):
     try:
@@ -94,61 +97,40 @@ def convert_response_to_json(content):
         raise
 
 def generate_response_with_fn_calls(conv_messsages, event_handler=None, max_iterations=None):
+    """Run the original Gemini tool protocol; preserve caller history and result order.
+
+    Requires a positive iteration limit and valid initial message list. Returns
+    final model text, or raises for malformed/exhausted protocol. Independent
+    actual tool calls run concurrently; callbacks execute on the caller thread.
+    """
     config = get_config()
-    max_iterations = max_iterations or config.MAX_TOOL_ITERATIONS
-    iteration_count = 0
-
-    while iteration_count < max_iterations:
-        iteration_count += 1
-        response = generate_response(
-            messages=conv_messsages,
-            thinking_level="medium",
-            tools = [web_search_dec, arxiv_search_dec, fetch_url_dec]
-            )
-
+    limit = config.MAX_TOOL_ITERATIONS if max_iterations is None else max_iterations
+    if type(limit) is not int or limit <= 0:
+        raise ValueError("Tool iteration limit must be positive")
+    messages = deepcopy(conv_messsages)
+    for _ in range(limit):
+        response = generate_response(messages=messages, thinking_level="medium",
+                                     tools=[web_search_dec, arxiv_search_dec, fetch_url_dec])
         content = extract_content(response)
-
-        if type(content) == list and content:
-            conv_messsages.append(prepare_message(tool_calls = content))
-            results = []
-            for fn in content:
-                fn_call = fn["functionCall"]
-                if fn_call["name"] in available_functions:
-                    print(f"Calling {fn_call["name"]} with arguments {fn_call["args"]}")
-                    fn_result = available_functions[fn_call["name"]](**fn_call["args"])
-                    print("Results from fn: ", fn_result[:100])
-
-                    # Emit tool call event if handler provided
-                    if event_handler:
-                        event_handler.emit_tool_call(
-                            fn_call["name"],
-                            fn_call["args"],
-                            fn_result
-                        )
-
-                    # add the tool result to the messages
-                    results.append({
-                        "functionResponse":{
-                            "name": fn_call["name"],
-                            "response": {"result":fn_result}
-                        }
-                    })
-
-            if results:
-                conv_messsages.append(prepare_message(tools_response = results))
-        else:
-            print("\nFinal Message Generated")
-            break
-
-    if iteration_count >= max_iterations:
-        print(f"\nWarning: Reached maximum tool iterations ({max_iterations})")
-        # Force a final response without tools to get the summary
-        print("Requesting final summary without additional tool calls...")
-        final_response = generate_response(
-            messages=conv_messsages,
-            thinking_level="medium",
-            tools=[]  # No tools - force text response
-        )
-        content = extract_content(final_response)
-
-    return content
+        if isinstance(content, str):
+            return content
+        if not isinstance(content, list) or not content:
+            raise ValueError("Invalid model tool response")
+        messages.append(prepare_message(tool_calls=content))
+        calls = []
+        for part in content:
+            call = part.get("functionCall")
+            if not isinstance(call, dict) or not isinstance(call.get("name"), str) or not isinstance(call.get("args", {}), dict):
+                raise ValueError("Malformed tool call")
+            calls.append((call["name"], call.get("args", {})))
+        results = []
+        for result in execute_batch(calls, available_functions):
+            name, args = calls[result.index]
+            if event_handler:
+                event_handler.emit_tool_call(name, args, result.text)
+            results.append({"functionResponse": {"name": name, "response": {"result": result.text}}})
+        messages.append(prepare_message(tools_response=results))
+    final = extract_content(generate_response(messages=messages, thinking_level="medium", tools=[]))
+    if not isinstance(final, str):
+        raise ValueError("Model did not return a final text summary")
+    return final

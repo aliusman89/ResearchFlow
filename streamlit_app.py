@@ -135,7 +135,7 @@ class StreamlitEventHandler(WorkflowEventHandler):
         """Add tool call and re-render phases (tools shown in Phase 3)."""
         st.session_state.tool_calls.append({
             "tool_name": event.tool_name,
-            "arguments": event.arguments,
+            "arguments": dict(event.arguments),
             "result_preview": event.result_preview,
             "timestamp": event.timestamp
         })
