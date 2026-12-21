@@ -156,3 +156,14 @@ python main.py
 ## License
 
 MIT License - See LICENSE file for details
+## ResearchFlow Software Construction extension (SE314)
+
+This branch retains the original agentic AI workflow and adds a Python ANTLR policy layer. Use the original Python 3.13+ environment and install with python -m pip install -r requirements.txt -r requirements-dev.txt (the old uv lock may need regeneration). Configure Gemini and Tavily keys as above. No Java runtime is required. Existing CLI and Streamlit launch commands remain unchanged.
+
+- Standard workflow: python main.py or streamlit run streamlit_app.py.
+- Strict evidence and human approval demo: python main.py --strict-policy.
+- Offline verification: python -m unittest discover -s tests -v.
+- Detailed mapping: docs/COURSE-MAPPING.md.
+- Policy grammar: researchflow/grammar/ResearchFlowRules.g4; editable rules: researchflow/rules/research_rules.rr. Generated Python parser is checked in. To regenerate using ANTLR 4.13.2, run java -jar antlr-4.13.2-complete.jar -Dlanguage=Python3 -visitor -no-listener -Xexact-output-dir -o researchflow/generated researchflow/grammar/ResearchFlowRules.g4.
+
+Tests use mocked external transport when exercising the actual integration, not synthetic production research. Live execution requires authorized API keys. Strict mode is opt-in to preserve the original user interface. See docs for intentional changes and limitations.

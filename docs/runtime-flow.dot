@@ -1,0 +1,21 @@
+digraph Workflow {
+ rankdir=TB; node [shape=box, style="rounded,filled", fillcolor="#eef3f9", color="#344b67", fontname="Arial"];
+ edge [fontname="Arial", fontsize=10];
+ q [label="Original CLI / Streamlit input"];
+ p1 [label="1. Gemini: understand query"];
+ ask [shape=diamond,label="Clarification?"];
+ clarify [label="Original user callback + Gemini"];
+ p2 [label="2. Gemini: research plan\nDSL bounds angles; recursive route"];
+ p3 [label="3. Gemini tool-calling loop\nTavily / arXiv / URL workers\nFIFO immutable result messages"];
+ ledger [label="EvidenceLedger\nvalidated unique URLs + summaries"];
+ p4 [label="4. Gemini: reflect on accumulated evidence"];
+ decision [shape=diamond,label="Need more and\nbudget remains?"];
+ gate [shape=diamond,label="Strict mode?"];
+ review [label="Adequacy + explicit approval"];
+ stop [label="Fail closed",fillcolor="#fbe4e4"];
+ p5 [label="5. Original Gemini report synthesis"];
+ report [label="Markdown report / original UI"];
+ q->p1->ask; ask->clarify[label="yes"]; ask->p2[label="no"]; clarify->p2;
+ p2->p3->ledger->p4->decision; decision->p3[label="yes: revise"]; decision->gate[label="no"];
+ gate->p5[label="standard"]; gate->review[label="strict"]; review->p5[label="approved"]; review->stop[label="denied / insufficient"]; p5->report;
+}

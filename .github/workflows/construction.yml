@@ -1,0 +1,15 @@
+name: ResearchFlow construction
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r requirements.txt -r requirements-dev.txt
+      - run: python -m compileall -q main.py utils.py config.py events.py tools.py researchflow
+      - run: python -m mypy --strict --follow-imports=silent --ignore-missing-imports researchflow/domain.py researchflow/policy.py researchflow/concurrent_tools.py
+      - run: python -m coverage run --branch --source=researchflow,main,utils,events,tools,config -m unittest discover -s tests -v
+      - run: python -m coverage report --omit='*/generated/*'

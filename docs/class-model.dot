@@ -1,0 +1,24 @@
+digraph ResearchFlow {
+ graph [rankdir=TB, bgcolor="white", pad="0.2", nodesep="0.45", ranksep="0.65"];
+ node [shape=record, fontname="Arial", style="filled", fillcolor="#eef3f9", color="#344b67"];
+ edge [fontname="Arial", fontsize=10];
+ Workflow [label="{main.run_worklow|phase_1..phase_5|strict approval gate}"];
+ Telemetry [label="{Telemetry (frozen)|counts, Boolean observations}"];
+ PolicyEngine [label="{PolicyEngine (frozen)|rules: tuple|actions(state)}"];
+ Rule [label="{Rule (frozen AST)|field, op, literal, action|matches(state)}"];
+ Ledger [label="{EvidenceLedger|private sources, summaries, angles|add(); snapshot(); _check_rep()}"];
+ Topic [label="{Topic (frozen ADT)|name; children: tuple|route(target)}"];
+ Tools [label="{utils.generate_response_with_fn_calls|Gemini protocol|execute_batch()}"];
+ Queue [label="{ToolResult queue|immutable messages|worker to coordinator}"];
+ Event [label="{PhaseEvent / ToolCallEvent|frozen recursive snapshots}"];
+ Workflow -> PolicyEngine [label="evaluate"];
+ Workflow -> Ledger [label="accumulate"];
+ Workflow -> Topic [label="route"];
+ Workflow -> Tools [label="actual phase 3"];
+ Workflow -> Event [label="progress"];
+ PolicyEngine -> Telemetry [label="reads"];
+ PolicyEngine -> Rule [label="1..*"];
+ Topic -> Topic [label="0..*"];
+ Tools -> Queue [label="dispatch / collect"];
+ Tools -> Event [label="coordinator"];
+}
