@@ -1,13 +1,13 @@
 Name                               Stmts   Miss Branch BrPart  Cover
 --------------------------------------------------------------------
-config.py                             57     39     14      0    25%
+config.py                             60     22     14      3    58%
 events.py                             61     12      8      1    78%
-main.py                              192     52     82     26    69%
+main.py                              214     56     86     28    69%
 researchflow/__init__.py               0      0      0      0   100%
-researchflow/concurrent_tools.py      44      3      8      1    92%
-researchflow/domain.py                89      3     26      3    95%
-researchflow/policy.py                85      3     20      3    94%
-tools.py                             101     75     28      0    22%
-utils.py                              90     23     36     10    72%
+researchflow/concurrent_tools.py      45      3      8      1    92%
+researchflow/domain.py                91      3     28      3    95%
+researchflow/policy.py                91      2     22      2    96%
+tools.py                             106     23     30      3    76%
+utils.py                              96     16     44      9    81%
 --------------------------------------------------------------------
-TOTAL                                719    210    222     44    67%
+TOTAL                                764    137    240     50    79%

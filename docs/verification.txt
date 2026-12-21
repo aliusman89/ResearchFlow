@@ -1,3 +1,14 @@
+test_config_rejects_placeholder (test_audit_regressions.AuditTests.test_config_rejects_placeholder) ... ok
+test_config_singleton_is_coherent (test_audit_regressions.AuditTests.test_config_singleton_is_coherent) ... ok
+test_custom_policy_controls_real_workflow (test_audit_regressions.AuditTests.test_custom_policy_controls_real_workflow) ... ok
+test_invalid_cli_policy_rejected_before_api (test_audit_regressions.AuditTests.test_invalid_cli_policy_rejected_before_api) ... ok
+test_invalid_policy_members (test_audit_regressions.AuditTests.test_invalid_policy_members) ... ok
+test_ledger_rejects_scalar_string_collections (test_audit_regressions.AuditTests.test_ledger_rejects_scalar_string_collections) ... ok
+test_nested_route_and_first_match (test_audit_regressions.AuditTests.test_nested_route_and_first_match) ... ok
+test_blank_message_rejected (test_audit_regressions.ProtocolTests.test_blank_message_rejected) ... ok
+test_function_call_with_thought_and_id (test_audit_regressions.ProtocolTests.test_function_call_with_thought_and_id) ... ok
+test_invalid_json_is_safe (test_audit_regressions.ProtocolTests.test_invalid_json_is_safe) ... ok
+test_thought_and_text_parts (test_audit_regressions.ProtocolTests.test_thought_and_text_parts) ... ok
 test_event_snapshot_does_not_alias_nested_argument (test_baseline_regressions.BaselineRegressions.test_event_snapshot_does_not_alias_nested_argument) ... ok
 test_last_iteration_text_is_not_discarded (test_baseline_regressions.BaselineRegressions.test_last_iteration_text_is_not_discarded) ... ok
 test_reflection_retains_first_round_sources (test_baseline_regressions.BaselineRegressions.test_reflection_retains_first_round_sources) ... ok
@@ -14,8 +25,20 @@ test_original_phases_use_real_tool_adapter_and_synthesis (test_construction.Real
 Run genuine original phase functions; only Gemini/Tavily boundary is mocked. ... ok
 test_standard_two_round_limit_and_original_clarification (test_construction.RealWorkflowTests.test_standard_two_round_limit_and_original_clarification) ... ok
 test_strict_rejects_approval_and_insufficient_evidence (test_construction.RealWorkflowTests.test_strict_rejects_approval_and_insufficient_evidence) ... ok
+test_arxiv_xml_adapter (test_extended_verification.AdapterTests.test_arxiv_xml_adapter) ... ok
+test_cli_valid_policy_without_credentials (test_extended_verification.AdapterTests.test_cli_valid_policy_without_credentials) ... ok
+test_html_and_jina_fallback (test_extended_verification.AdapterTests.test_html_and_jina_fallback) ... ok
+test_pdf_adapter (test_extended_verification.AdapterTests.test_pdf_adapter) ... ok
+test_url_routing_uses_hostname_and_path (test_extended_verification.AdapterTests.test_url_routing_uses_hostname_and_path) ... ok
+test_custom_policy_forwarded_to_tool_batch (test_extended_verification.WhiteboxChecks.test_custom_policy_forwarded_to_tool_batch) ... ok
+test_event_nested_mapping_cannot_mutate (test_extended_verification.WhiteboxChecks.test_event_nested_mapping_cannot_mutate) ... ok
+test_policy_copy_and_order (test_extended_verification.WhiteboxChecks.test_policy_copy_and_order) ... ok
+test_rep_assertion_detects_corruption (test_extended_verification.WhiteboxChecks.test_rep_assertion_detects_corruption) ... ok
+test_worker_input_snapshot (test_extended_verification.WhiteboxChecks.test_worker_input_snapshot) ... ok
 
 ----------------------------------------------------------------------
-Ran 15 tests in 0.140s
+Ran 36 tests in 0.507s
 
 OK
+Policy error: 1:0: mismatched input 'invalid' expecting 'RULE'
+Valid policy: 10 rules

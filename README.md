@@ -167,3 +167,18 @@ This branch retains the original agentic AI workflow and adds a Python ANTLR pol
 - Policy grammar: researchflow/grammar/ResearchFlowRules.g4; editable rules: researchflow/rules/research_rules.rr. Generated Python parser is checked in. To regenerate using ANTLR 4.13.2, run java -jar antlr-4.13.2-complete.jar -Dlanguage=Python3 -visitor -no-listener -Xexact-output-dir -o researchflow/generated researchflow/grammar/ResearchFlowRules.g4.
 
 Tests use mocked external transport when exercising the actual integration, not synthetic production research. Live execution requires authorized API keys. Strict mode is opt-in to preserve the original user interface. See docs for intentional changes and limitations.
+
+### Construction audit and custom rule demonstration
+
+Validate the bundled policy without API credentials:
+`python main.py --check-policy`
+
+Validate an alternate file: `python main.py --policy path/to/rules.rr --check-policy`.
+Use it in a real run with `python main.py --policy path/to/rules.rr --trace-policy`.
+The trace logs numeric/Boolean telemetry and the selected actions, not research
+prompts or API keys. Invalid scripts return exit code 2 before querying the model.
+The optional `--strict-policy` gate independently requires sufficient reflection,
+three distinct structurally valid URLs, and explicit approval; a custom script
+cannot waive that gate. The ordinary Streamlit entry point remains unchanged.
+
+See docs/CONCEPT-AUDIT.md for direct concept-to-source traceability and limitations.
