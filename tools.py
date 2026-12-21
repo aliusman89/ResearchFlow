@@ -1,6 +1,6 @@
 import requests
 from bs4 import BeautifulSoup
-import fitz
+import pymupdf as fitz
 import xml.etree.ElementTree as ET
 from typing import Optional
 from config import get_config
@@ -34,8 +34,9 @@ def web_search(query: str, limit:int = 5, start_date: str = "", end_date:str = "
                 "start_date": start_date,
                 "end_date": end_date
             },
-            
+            timeout=30,
         )
+        response.raise_for_status()
         data = response.json()
         
         output = ""
@@ -45,7 +46,7 @@ def web_search(query: str, limit:int = 5, start_date: str = "", end_date:str = "
             output += f"Content: {r.get('content', '')}\n\n"
         return output if output else "No results found. Try modifying the query."
     except Exception as e:
-        return f"Error performing web search: {str(e)}"
+        return f"Error performing web search: {type(e).__name__}"
 
 def arxiv_search(query: str, max_results: int = 5) -> str:
     """
@@ -66,8 +67,9 @@ def arxiv_search(query: str, max_results: int = 5) -> str:
             "max_results": max_results,
             "sortBy": "relevance",
             "sortOrder": "descending"
-        }
+        }, timeout=30
     )
+    response.raise_for_status()
     
     # Parse XML response
     root = ET.fromstring(response.content)
@@ -109,11 +111,16 @@ def fetch_url(url: str) -> str:
     """
     
     # for arXiv url
-    if "arxiv" in url:
+    from urllib.parse import urlsplit
+    from researchflow.domain import valid_source
+    if not valid_source(url):
+        return "Error: invalid HTTP(S) URL"
+    host = urlsplit(url).hostname or ""
+    if host == "arxiv.org" or host.endswith(".arxiv.org"):
         return fetch_arxiv_paper(arxiv_url = url)
         
     # Check if PDF
-    if url.endswith(".pdf"):
+    if urlsplit(url).path.lower().endswith(".pdf"):
         return fetch_pdf(url)
     
     # Regular webpage
@@ -131,7 +138,7 @@ def _is_content_sufficient(content: Optional[str]) -> bool:
     """
     Determine if fetched content is sufficient/complete.
     """
-    if not content or not isinstance(content, str):
+    if not content or not isinstance(content, str) or content.lower().startswith("error"):
         return False
     
     content_lower = content.lower()
@@ -158,6 +165,7 @@ def fetch_webpage(url: str) -> str:
     """Fetch and extract text from HTML page"""
     try:
         response = requests.get(url, timeout=10)
+        response.raise_for_status()
         soup = BeautifulSoup(response.text, "html.parser")
         
         # Remove scripts, styles, nav, footer
@@ -174,7 +182,7 @@ def fetch_webpage(url: str) -> str:
         return text
 
     except Exception as e:
-        return f"Error fetching webpage: {str(e)}"
+        return f"Error fetching webpage: {type(e).__name__}"
 
 def fetch_pdf(url: str) -> str:
     """Fetch and extract text from PDF"""
@@ -191,7 +199,7 @@ def fetch_pdf(url: str) -> str:
         doc.close()
         return text
     except Exception as e:
-        return f"Error fetching PDF: {str(e)}"
+        return f"Error fetching PDF: {type(e).__name__}"
 
 def fetch_arxiv_paper(arxiv_url: str) -> str:
     """Fetch full arXiv paper content"""
@@ -232,8 +240,9 @@ def fetch_url_using_jina(url: str) -> str:
     try:
         response = requests.get(
             f"https://r.jina.ai/{url}",
-            headers={"Accept": "text/markdown"},
+            headers={"Accept": "text/markdown"}, timeout=30,
         )
+        response.raise_for_status()
         return response.text if response.text else "No content extracted."
     except Exception as e:
-        return f"Error fetching URL with Jina: {str(e)}"
+        return f"Error fetching URL with Jina: {type(e).__name__}"

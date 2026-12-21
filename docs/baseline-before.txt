@@ -1,0 +1,60 @@
+test_event_snapshot_does_not_alias_nested_argument (test_baseline_regressions.BaselineRegressions.test_event_snapshot_does_not_alias_nested_argument) ... FAIL
+test_last_iteration_text_is_not_discarded (test_baseline_regressions.BaselineRegressions.test_last_iteration_text_is_not_discarded) ... FAIL
+test_reflection_retains_first_round_sources (test_baseline_regressions.BaselineRegressions.test_reflection_retains_first_round_sources) ... FAIL
+
+======================================================================
+FAIL: test_event_snapshot_does_not_alias_nested_argument (test_baseline_regressions.BaselineRegressions.test_event_snapshot_does_not_alias_nested_argument)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/37cd98895b2c/upstream-agent/tests/test_baseline_regressions.py", line 27, in test_event_snapshot_does_not_alias_nested_argument
+    self.assertEqual(tuple(emitted[0].arguments["query"]), ("first",))
+AssertionError: Tuples differ: ('first', 'mutated') != ('first',)
+
+First tuple contains 1 additional elements.
+First extra element 1:
+'mutated'
+
+- ('first', 'mutated')
++ ('first',)
+
+======================================================================
+FAIL: test_last_iteration_text_is_not_discarded (test_baseline_regressions.BaselineRegressions.test_last_iteration_text_is_not_discarded)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/37cd98895b2c/upstream-agent/tests/test_baseline_regressions.py", line 33, in test_last_iteration_text_is_not_discarded
+    self.assertEqual(utils.generate_response_with_fn_calls([{"role":"user","parts":[{"text":"question"}]}]), "final")
+AssertionError: 'wrong extra call' != 'final'
+- wrong extra call
++ final
+
+
+======================================================================
+FAIL: test_reflection_retains_first_round_sources (test_baseline_regressions.BaselineRegressions.test_reflection_retains_first_round_sources)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/37cd98895b2c/upstream-agent/tests/test_baseline_regressions.py", line 19, in test_reflection_retains_first_round_sources
+    self.assertEqual(synthesize.call_args.args[2], ["https://example.org/a", "https://example.org/b", "https://example.org/c"])
+AssertionError: Lists differ: ['https://example.org/b', 'https://example.org/c'] != ['https://example.org/a', 'https://example.org/b', 'https://example.org/c']
+
+First differing element 0:
+'https://example.org/b'
+'https://example.org/a'
+
+Second list contains 1 additional elements.
+First extra element 2:
+'https://example.org/c'
+
+- ['https://example.org/b', 'https://example.org/c']
++ ['https://example.org/a', 'https://example.org/b', 'https://example.org/c']
+?  +++++++++++++++++++++++++
+
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.002s
+
+FAILED (failures=3)
+
+Final Message Generated
+
+Warning: Reached maximum tool iterations (1)
+Requesting final summary without additional tool calls...

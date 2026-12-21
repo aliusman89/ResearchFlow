@@ -1,0 +1,21 @@
+digraph Sequence {
+ graph [rankdir=TB, bgcolor="white", pad="0.2", nodesep="0.25", ranksep="0.37"];
+ node [shape=box,style="rounded,filled",fillcolor="#eef3f9",fontname="Arial",fontsize=11];
+ edge [fontname="Arial",fontsize=10];
+ input [label="CLI / Streamlit\nquery"];
+ main [label="Coordinator: run_worklow\nGemini understanding & plan"];
+ ast [label="PolicyEngine\nAST + immutable telemetry"];
+ model [label="Gemini tool-call response\noriginal function declarations"];
+ batch [label="execute_batch\ncopy arguments, submit independent calls"];
+ w1 [label="Worker 0\nTavily"]; w2 [label="Worker 1\narXiv / fetch"];
+ queue [label="Private Queue\nfrozen ToolResult(index,text)"];
+ join [label="Coordinator: join + sort\nmodel response pairing; UI callbacks"];
+ ledger [label="EvidenceLedger\nlock + invariant checks"];
+ reflection [label="Gemini reflection\nDSL stop / revise"];
+ report [label="Optional strict approval\nGemini synthesis"];
+ input->main->model->batch;
+ main->ast [label="evaluate"]; ast->main [label="actions"];
+ batch->w1; batch->w2; {rank=same;w1;w2}
+ w1->queue;w2->queue;queue->join->ledger->reflection->report;
+ reflection->model [label="bounded repeat",style=dashed];
+}

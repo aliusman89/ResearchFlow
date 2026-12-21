@@ -2,6 +2,7 @@
 import os
 from typing import Optional
 from pathlib import Path
+from threading import RLock
 
 
 class ConfigurationError(Exception):
@@ -11,6 +12,8 @@ class ConfigurationError(Exception):
 
 class Config:
     """Application configuration with validation."""
+
+    _instance_lock = RLock()
 
     # API Keys (required)
     GEMINI_API_KEY: str
@@ -33,15 +36,6 @@ class Config:
 
     def _load_env_file(self):
         """Load .env file if exists, or Streamlit secrets."""
-        # Try Streamlit secrets first (for cloud deployment)
-        try:
-            import streamlit as st
-            if hasattr(st, 'secrets'):
-                # Running in Streamlit, use secrets
-                return
-        except ImportError:
-            pass
-
         # Try python-dotenv
         try:
             from dotenv import load_dotenv
@@ -71,13 +65,13 @@ class Config:
             tavily_key = os.environ.get('TAVILY_API_KEY', '').strip()
 
         # Validate GEMINI_API_KEY
-        if not gemini_key or gemini_key == 'default_value':
+        if not gemini_key or gemini_key in {'default_value', 'your_gemini_api_key_here'}:
             raise ConfigurationError(
                 "GEMINI_API_KEY is required. Set it in .env file, environment variables, or Streamlit secrets."
             )
 
         # Validate TAVILY_API_KEY
-        if not tavily_key or tavily_key == 'default_value':
+        if not tavily_key or tavily_key in {'default_value', 'your_tavily_api_key_here'}:
             raise ConfigurationError(
                 "TAVILY_API_KEY is required. Set it in .env file, environment variables, or Streamlit secrets."
             )
@@ -88,7 +82,12 @@ class Config:
         # Load optional configurations from environment
         self.GEMINI_MODEL = os.environ.get('GEMINI_MODEL', self.GEMINI_MODEL)
         self.THINKING_LEVEL = os.environ.get('THINKING_LEVEL', self.THINKING_LEVEL)
-        self.MAX_TOOL_ITERATIONS = int(os.environ.get('MAX_TOOL_ITERATIONS', str(self.MAX_TOOL_ITERATIONS)))
+        try:
+            self.MAX_TOOL_ITERATIONS = int(os.environ.get("MAX_TOOL_ITERATIONS", str(self.MAX_TOOL_ITERATIONS)))
+        except ValueError as exc:
+            raise ConfigurationError("MAX_TOOL_ITERATIONS must be a positive integer") from exc
+        if self.MAX_TOOL_ITERATIONS <= 0:
+            raise ConfigurationError("MAX_TOOL_ITERATIONS must be positive")
 
         # Create reports directory if it doesn't exist
         self.REPORTS_DIR.mkdir(exist_ok=True)
@@ -96,9 +95,10 @@ class Config:
     @classmethod
     def get_instance(cls) -> 'Config':
         """Get singleton config instance."""
-        if not hasattr(cls, '_instance'):
-            cls._instance = cls()
-        return cls._instance
+        with cls._instance_lock:
+            if '_instance' not in cls.__dict__:
+                cls._instance = cls()
+            return cls._instance
 
 
 # Singleton access function
