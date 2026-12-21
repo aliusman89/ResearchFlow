@@ -1,0 +1,21 @@
+# ResearchRule: one rule per block
+RULE minimum_sources:
+    IF sources_count < 3 THEN search_more
+RULE maximum_attempts:
+    IF research_attempts > 3 THEN stop_research
+RULE clarification_required:
+    IF needs_clarification == true THEN ask_user
+RULE research_not_sufficient:
+    IF research_sufficient == false THEN continue_research
+RULE too_many_angles:
+    IF research_angles > 6 THEN limit_angles
+RULE tool_failure:
+    IF tool_failed == true THEN retry_tool
+RULE empty_search:
+    IF search_results_empty == true THEN change_query
+RULE invalid_source:
+    IF source_valid == false THEN reject_source
+RULE human_review:
+    IF human_approved == false THEN request_review
+RULE report_ready:
+    IF report_ready == true THEN generate_report
