@@ -4,7 +4,7 @@ from config import get_config, ConfigurationError
 from events import WorkflowEventHandler, PhaseStatus
 from typing import Optional, Callable
 from researchflow.domain import EvidenceLedger, Telemetry, Topic, valid_source
-from researchflow.policy import default_policy
+from researchflow.policy import PolicyEngine, PolicySyntaxError, default_policy, load_policy
 
 def phase_1_fn(query, event_handler: Optional[WorkflowEventHandler] = None):
     """Requires a nonblank query; return the model's query-understanding object."""
@@ -86,7 +86,7 @@ def phase_2_fn(query, response_phase_1, event_handler: Optional[WorkflowEventHan
 
     return response_json
 
-def phase_3_fn(query, response_phase_2, event_handler: Optional[WorkflowEventHandler] = None):
+def phase_3_fn(query, response_phase_2, event_handler: Optional[WorkflowEventHandler] = None, *, policy: Optional[PolicyEngine] = None):
     """Requires a nonempty valid plan; return summaries, source URLs and investigated angles."""
     if event_handler:
         event_handler.emit_phase("3", "Research Execution", PhaseStatus.RUNNING)
@@ -124,7 +124,7 @@ def phase_3_fn(query, response_phase_2, event_handler: Optional[WorkflowEventHan
 
         content = generate_response_with_fn_calls(
             [prepare_message(user_message = prompt)],
-            event_handler=event_handler
+            event_handler=event_handler, policy=policy
         )
         response_json = convert_response_to_json(content)
         summary = response_json.get("final_summary")
@@ -191,13 +191,13 @@ def phase_5_fn(query,synthesis_info,sources_used, event_handler: Optional[Workfl
 
     return content
 
-def _validate_plan(plan):
+def _validate_plan(plan, engine):
     """Copy and bound real model-proposed angles through the DSL policy."""
     key = "research_angles" if "research_angles" in plan else "new_angles"
     angles = plan.get(key)
     if not isinstance(angles, list) or not angles:
         raise ValueError("No research angles supplied")
-    actions = default_policy().actions(Telemetry(research_angles=len(angles)), frozenset({"limit_angles"}))
+    actions = engine.actions(Telemetry(research_angles=len(angles)), frozenset({"limit_angles"}))
     if "limit_angles" in actions:
         angles = angles[:6]
     if not all(isinstance(angle, dict) for angle in angles):
@@ -208,7 +208,8 @@ def _validate_plan(plan):
 def run_worklow(query: str, user_clarification: Optional[str] = None,
                  event_handler: Optional[WorkflowEventHandler] = None, *,
                  strict: bool = False,
-                 approve_report: Optional[Callable[[tuple[str, ...]], bool]] = None) -> str:
+                 approve_report: Optional[Callable[[tuple[str, ...]], bool]] = None,
+                 policy: Optional[PolicyEngine] = None) -> str:
     """Execute original model, tool and synthesis phases through ResearchRule.
 
     Requires a nonblank research query. Strict mode requires adequate evidence
@@ -219,7 +220,7 @@ def run_worklow(query: str, user_clarification: Optional[str] = None,
     """
     if not isinstance(query, str) or not query.strip():
         raise ValueError("Research query must be nonblank")
-    engine = default_policy()
+    engine = policy or default_policy()
     ledger = EvidenceLedger()
     understanding = phase_1_fn(query=query, event_handler=event_handler)
     if type(understanding.get("needs_clarification")) is not bool:
@@ -230,13 +231,13 @@ def run_worklow(query: str, user_clarification: Optional[str] = None,
         understanding = phase_1_1_fn(query=query, response_phase_1=understanding,
                                    user_answer=user_clarification, event_handler=event_handler)
     plan = _validate_plan(phase_2_fn(query=query, response_phase_1=understanding,
-                                    event_handler=event_handler))
+                                    event_handler=event_handler), engine)
     attempts = 0
     sufficient = False
     budget = 4 if strict else 2
     while attempts < budget:
         attempts += 1
-        synthesis, sources, angles = phase_3_fn(query, plan, event_handler=event_handler)
+        synthesis, sources, angles = phase_3_fn(query, plan, event_handler=event_handler, policy=engine)
         accepted = []
         for source in sources:
             is_valid = valid_source(source)
@@ -258,11 +259,11 @@ def run_worklow(query: str, user_clarification: Optional[str] = None,
         if attempts >= budget:
             break
         if reflection.get("new_angles"):
-            plan = _validate_plan(reflection)
+            plan = _validate_plan(reflection, engine)
         else:
             # Existing model planner produces a real revised plan, not synthetic fixtures.
             plan = _validate_plan(phase_2_fn(query=query, response_phase_1=understanding,
-                                             event_handler=event_handler))
+                                             event_handler=event_handler), engine)
 
     total, all_sources, _ = ledger.snapshot()
     need_more = not sufficient or len(all_sources) < 3
@@ -300,14 +301,31 @@ def main():
     import argparse
     parser = argparse.ArgumentParser(description="Research agent")
     parser.add_argument("--strict-policy", action="store_true", help="Require adequate evidence and explicit final review")
+    from pathlib import Path
+    import logging
+    parser.add_argument("--policy", type=Path, help="Use an alternative ResearchRule script")
+    parser.add_argument("--check-policy", action="store_true", help="Validate rules without API keys")
+    parser.add_argument("--trace-policy", action="store_true", help="Log actual telemetry and selected actions")
     args = parser.parse_args()
+    if args.trace_policy:
+        logging.basicConfig(level=logging.WARNING)
+        logging.getLogger("researchflow.policy").setLevel(logging.DEBUG)
+        logging.getLogger("urllib3").setLevel(logging.WARNING)
+    try:
+        engine = load_policy(args.policy) if args.policy else default_policy()
+    except (PolicySyntaxError, OSError, UnicodeError) as exc:
+        print(f"Policy error: {exc}")
+        return 2
+    if args.check_policy:
+        print(f"Valid policy: {len(engine.rules)} rules")
+        return 0
     try:
         config = get_config()
     except ConfigurationError as e:
         print(f"Configuration Error: {e}")
         print("\nPlease create a .env file with required API keys.")
         print("See .env.example for template.")
-        return
+        return 2
 
     print("Research Agent - CLI Mode")
     query = input("Enter your research query: ")
@@ -319,8 +337,12 @@ def main():
         print("Research sources:", *sources, sep="\n")
         return input("Approve report generation? [y/N]: ").strip().lower() == "y"
 
-    final_report = run_worklow(query, event_handler=event_handler,
-                              strict=args.strict_policy, approve_report=review)
+    try:
+        final_report = run_worklow(query, event_handler=event_handler,
+                                  strict=args.strict_policy, approve_report=review, policy=engine)
+    except (ValueError, RuntimeError) as exc:
+        print(f"Research stopped: {exc}")
+        return 2
 
     # Save report
     from datetime import datetime
@@ -331,6 +353,7 @@ def main():
         f.write(final_report)
 
     print(f"\nReport saved to: {filename}")
+    return 0
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

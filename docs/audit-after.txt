@@ -1,0 +1,35 @@
+/tmp/rfenv/lib/python3.12/site-packages/fitz/__init__.py:17: FutureWarning: The `fitz` API is deprecated and will be removed in future. Use `import pymupdf` instead.
+  warnings.warn(
+test_config_rejects_placeholder (test_audit_regressions.AuditTests.test_config_rejects_placeholder) ... ok
+test_config_singleton_is_coherent (test_audit_regressions.AuditTests.test_config_singleton_is_coherent) ... ok
+test_custom_policy_controls_real_workflow (test_audit_regressions.AuditTests.test_custom_policy_controls_real_workflow) ... ok
+test_invalid_cli_policy_rejected_before_api (test_audit_regressions.AuditTests.test_invalid_cli_policy_rejected_before_api) ... ok
+test_invalid_policy_members (test_audit_regressions.AuditTests.test_invalid_policy_members) ... ok
+test_ledger_rejects_scalar_string_collections (test_audit_regressions.AuditTests.test_ledger_rejects_scalar_string_collections) ... ok
+test_nested_route_and_first_match (test_audit_regressions.AuditTests.test_nested_route_and_first_match) ... ok
+test_blank_message_rejected (test_audit_regressions.ProtocolTests.test_blank_message_rejected) ... ok
+test_function_call_with_thought_and_id (test_audit_regressions.ProtocolTests.test_function_call_with_thought_and_id) ... ok
+test_invalid_json_is_safe (test_audit_regressions.ProtocolTests.test_invalid_json_is_safe) ... ok
+test_thought_and_text_parts (test_audit_regressions.ProtocolTests.test_thought_and_text_parts) ... ok
+test_event_snapshot_does_not_alias_nested_argument (test_baseline_regressions.BaselineRegressions.test_event_snapshot_does_not_alias_nested_argument) ... ok
+test_last_iteration_text_is_not_discarded (test_baseline_regressions.BaselineRegressions.test_last_iteration_text_is_not_discarded) ... ok
+test_reflection_retains_first_round_sources (test_baseline_regressions.BaselineRegressions.test_reflection_retains_first_round_sources) ... ok
+test_actual_parallel_calls_and_order (test_construction.ConcurrencyTests.test_actual_parallel_calls_and_order) ... ok
+test_retry_empty_unknown (test_construction.ConcurrencyTests.test_retry_empty_unknown) ... ok
+test_ledger_atomicity (test_construction.DomainTests.test_ledger_atomicity) ... ok
+test_partitions_and_immutable (test_construction.DomainTests.test_partitions_and_immutable) ... ok
+test_recursive_tree_and_defensive_copy (test_construction.DomainTests.test_recursive_tree_and_defensive_copy) ... ok
+test_source_syntax_not_truth (test_construction.DomainTests.test_source_syntax_not_truth) ... ok
+test_actual_antlr_and_recovery (test_construction.PolicyTests.test_actual_antlr_and_recovery) ... ok
+test_all_ten_actions_and_custom_data (test_construction.PolicyTests.test_all_ten_actions_and_custom_data) ... ok
+test_numeric_partition_and_boolean (test_construction.PolicyTests.test_numeric_partition_and_boolean) ... ok
+test_original_phases_use_real_tool_adapter_and_synthesis (test_construction.RealWorkflowTests.test_original_phases_use_real_tool_adapter_and_synthesis)
+Run genuine original phase functions; only Gemini/Tavily boundary is mocked. ... ok
+test_standard_two_round_limit_and_original_clarification (test_construction.RealWorkflowTests.test_standard_two_round_limit_and_original_clarification) ... ok
+test_strict_rejects_approval_and_insufficient_evidence (test_construction.RealWorkflowTests.test_strict_rejects_approval_and_insufficient_evidence) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 0.180s
+
+OK
+Policy error: 1:0: mismatched input 'invalid' expecting 'RULE'

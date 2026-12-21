@@ -1,0 +1,124 @@
+test_config_rejects_placeholder (test_audit_regressions.AuditTests.test_config_rejects_placeholder) ... FAIL
+test_config_singleton_is_coherent (test_audit_regressions.AuditTests.test_config_singleton_is_coherent) ... FAIL
+test_custom_policy_controls_real_workflow (test_audit_regressions.AuditTests.test_custom_policy_controls_real_workflow) ... ERROR
+test_invalid_cli_policy_rejected_before_api (test_audit_regressions.AuditTests.test_invalid_cli_policy_rejected_before_api) ... usage: main.py [-h] [--strict-policy]
+main.py: error: unrecognized arguments: --check-policy --policy /tmp/tmp14sc7trl/bad.rr
+ERROR
+test_invalid_policy_members (test_audit_regressions.AuditTests.test_invalid_policy_members) ... ERROR
+test_ledger_rejects_scalar_string_collections (test_audit_regressions.AuditTests.test_ledger_rejects_scalar_string_collections) ... FAIL
+test_nested_route_and_first_match (test_audit_regressions.AuditTests.test_nested_route_and_first_match) ... ok
+test_blank_message_rejected (test_audit_regressions.ProtocolTests.test_blank_message_rejected) ... FAIL
+test_function_call_with_thought_and_id (test_audit_regressions.ProtocolTests.test_function_call_with_thought_and_id) ... FAIL
+test_invalid_json_is_safe (test_audit_regressions.ProtocolTests.test_invalid_json_is_safe) ... FAIL
+test_thought_and_text_parts (test_audit_regressions.ProtocolTests.test_thought_and_text_parts) ... FAIL
+
+======================================================================
+ERROR: test_custom_policy_controls_real_workflow (test_audit_regressions.AuditTests.test_custom_policy_controls_real_workflow)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/37cd98895b2c/upstream-agent/tests/test_audit_regressions.py", line 76, in test_custom_policy_controls_real_workflow
+    self.assertIn("incomplete", main.run_worklow("q",policy=policy))
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: run_worklow() got an unexpected keyword argument 'policy'
+
+======================================================================
+ERROR: test_invalid_cli_policy_rejected_before_api (test_audit_regressions.AuditTests.test_invalid_cli_policy_rejected_before_api)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/37cd98895b2c/upstream-agent/tests/test_audit_regressions.py", line 84, in test_invalid_cli_policy_rejected_before_api
+    self.assertNotEqual(main.main(),0)
+                        ^^^^^^^^^^^
+  File "/workspace/scratch/37cd98895b2c/upstream-agent/main.py", line 303, in main
+    args = parser.parse_args()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/argparse.py", line 1908, in parse_args
+    self.error(msg)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/argparse.py", line 2650, in error
+    self.exit(2, _('%(prog)s: error: %(message)s\n') % args)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/argparse.py", line 2637, in exit
+    _sys.exit(status)
+SystemExit: 2
+
+======================================================================
+ERROR: test_invalid_policy_members (test_audit_regressions.AuditTests.test_invalid_policy_members)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/37cd98895b2c/upstream-agent/tests/test_audit_regressions.py", line 43, in test_invalid_policy_members
+    with self.assertRaises(PolicySyntaxError): PolicyEngine((object(),))
+                                               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<string>", line 4, in __init__
+  File "/workspace/scratch/37cd98895b2c/upstream-agent/researchflow/policy.py", line 116, in __post_init__
+    if not self.rules or len({r.name for r in self.rules}) != len(self.rules):
+                              ^^^^^^
+AttributeError: 'object' object has no attribute 'name'
+
+======================================================================
+FAIL: test_config_rejects_placeholder (test_audit_regressions.AuditTests.test_config_rejects_placeholder)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/37cd98895b2c/upstream-agent/tests/test_audit_regressions.py", line 48, in test_config_rejects_placeholder
+    with self.assertRaises(config.ConfigurationError): config.Config()
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ConfigurationError not raised
+
+======================================================================
+FAIL: test_config_singleton_is_coherent (test_audit_regressions.AuditTests.test_config_singleton_is_coherent)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/37cd98895b2c/upstream-agent/tests/test_audit_regressions.py", line 57, in test_config_singleton_is_coherent
+    self.assertTrue(all(v is values[0] for v in values))
+AssertionError: False is not true
+
+======================================================================
+FAIL: test_ledger_rejects_scalar_string_collections (test_audit_regressions.AuditTests.test_ledger_rejects_scalar_string_collections)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/37cd98895b2c/upstream-agent/tests/test_audit_regressions.py", line 61, in test_ledger_rejects_scalar_string_collections
+    with self.assertRaises(ValueError): ledger.add("summary", [], "angle")
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_blank_message_rejected (test_audit_regressions.ProtocolTests.test_blank_message_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/37cd98895b2c/upstream-agent/tests/test_audit_regressions.py", line 39, in test_blank_message_rejected
+    with self.assertRaises(ValueError): utils.prepare_message()
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_function_call_with_thought_and_id (test_audit_regressions.ProtocolTests.test_function_call_with_thought_and_id)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/37cd98895b2c/upstream-agent/tests/test_audit_regressions.py", line 26, in test_function_call_with_thought_and_id
+    self.assertEqual(utils.generate_response_with_fn_calls([{"role":"user","parts":[{"text":"q"}]}]),"done")
+AssertionError: 'internal' != 'done'
+- internal
++ done
+
+
+======================================================================
+FAIL: test_invalid_json_is_safe (test_audit_regressions.ProtocolTests.test_invalid_json_is_safe)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/37cd98895b2c/upstream-agent/tests/test_audit_regressions.py", line 36, in test_invalid_json_is_safe
+    with self.assertRaises(ValueError): utils.convert_response_to_json(value)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_thought_and_text_parts (test_audit_regressions.ProtocolTests.test_thought_and_text_parts)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/37cd98895b2c/upstream-agent/tests/test_audit_regressions.py", line 17, in test_thought_and_text_parts
+    self.assertEqual(utils.extract_content(response), "first second")
+AssertionError: 'internal' != 'first second'
+- internal
++ first second
+
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.039s
+
+FAILED (failures=7, errors=3)

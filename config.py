@@ -2,6 +2,7 @@
 import os
 from typing import Optional
 from pathlib import Path
+from threading import RLock
 
 
 class ConfigurationError(Exception):
@@ -11,6 +12,8 @@ class ConfigurationError(Exception):
 
 class Config:
     """Application configuration with validation."""
+
+    _instance_lock = RLock()
 
     # API Keys (required)
     GEMINI_API_KEY: str
@@ -62,13 +65,13 @@ class Config:
             tavily_key = os.environ.get('TAVILY_API_KEY', '').strip()
 
         # Validate GEMINI_API_KEY
-        if not gemini_key or gemini_key == 'default_value':
+        if not gemini_key or gemini_key in {'default_value', 'your_gemini_api_key_here'}:
             raise ConfigurationError(
                 "GEMINI_API_KEY is required. Set it in .env file, environment variables, or Streamlit secrets."
             )
 
         # Validate TAVILY_API_KEY
-        if not tavily_key or tavily_key == 'default_value':
+        if not tavily_key or tavily_key in {'default_value', 'your_tavily_api_key_here'}:
             raise ConfigurationError(
                 "TAVILY_API_KEY is required. Set it in .env file, environment variables, or Streamlit secrets."
             )
@@ -92,9 +95,10 @@ class Config:
     @classmethod
     def get_instance(cls) -> 'Config':
         """Get singleton config instance."""
-        if not hasattr(cls, '_instance'):
-            cls._instance = cls()
-        return cls._instance
+        with cls._instance_lock:
+            if '_instance' not in cls.__dict__:
+                cls._instance = cls()
+            return cls._instance
 
 
 # Singleton access function

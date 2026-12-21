@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 
 
 def valid_source(value: object) -> bool:
-    """Return whether value is a structurally valid public web URL; no claim of truth."""
+    """Return whether value is a structurally valid HTTP(S) URL; no claim of truth."""
     if not isinstance(value, str) or not value or any(c.isspace() for c in value):
         return False
     try:
@@ -107,6 +107,8 @@ class EvidenceLedger:
         """Requires nonblank summary/angles, valid URLs; atomically append evidence.
         Invalid input raises ValueError before mutation. Duplicates remain unique.
         """
+        if isinstance(sources, (str, bytes)) or isinstance(angles, (str, bytes)):
+            raise ValueError("Collections must not be scalar strings")
         source_values, angle_values = tuple(sources), tuple(angles)
         if not isinstance(summary, str) or not summary.strip():
             raise ValueError("Empty summary")

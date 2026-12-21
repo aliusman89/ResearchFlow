@@ -45,58 +45,57 @@ def generate_response(messages, model=None, thinking_level=None, tools=None):
       raise RuntimeError(f"Failed to generate response: {type(e).__name__}") from None
 
 def prepare_message(user_message="", model_message="", tool_calls=None, tools_response=None):
-    """Construct a protocol message; copy mutable tool data."""
-    
+    """Require exactly one nonempty message variant; return a detached protocol object.
+
+    Raises ValueError for zero or multiple variants. The caller retains ownership.
+    """
+    if sum(bool(v) for v in (user_message, model_message, tool_calls, tools_response)) != 1:
+        raise ValueError("Exactly one nonempty message variant required")
     if user_message:
-       return {"role":"user", "parts":[{"text":user_message}]} 
-    elif model_message:
-       return {"role":"model", "parts":[{"text":model_message}]}
-    elif tool_calls:
-       return {"role":"model", "parts":deepcopy(tool_calls)}
-    elif tools_response:
-       return {"role":"user", "parts":deepcopy(tools_response)}
-    
+        return {"role":"user", "parts":[{"text":user_message}]}
+    if model_message:
+        return {"role":"model", "parts":[{"text":model_message}]}
+    if tool_calls:
+        return {"role":"model", "parts":deepcopy(tool_calls)}
+    return {"role":"user", "parts":deepcopy(tools_response)}
+
+
 def extract_content(response):
+    """Return all candidate parts for tool calls, else joined visible text.
+
+    Raises ValueError for a malformed, blocked or empty response. Metadata and
+    signatures are retained in tool-call protocol history, not in report text.
+    """
     try:
-        candidate = response["candidates"][0]
-        content = candidate["content"]
-        parts = content["parts"]
+        parts = response["candidates"][0]["content"]["parts"]
+    except (KeyError, IndexError, TypeError):
+        raise ValueError("Missing model candidate content") from None
+    if not isinstance(parts, list) or not parts or not all(isinstance(p, dict) for p in parts):
+        raise ValueError("Invalid model candidate parts")
+    if any("functionCall" in p for p in parts):
+        return deepcopy(parts)
+    text = "".join(p["text"] for p in parts if not p.get("thought") and isinstance(p.get("text"), str))
+    if not text.strip():
+        raise ValueError("Model returned no visible text")
+    return text
 
-        # check if text is present
-        if "text" in parts[0]:
-            return parts[0]["text"]
-        
-        # if text not present, return fn calls
-        return parts
-
-    except Exception as e:
-        raise Exception(f"Failed to generate response: {str(e)}")
 
 def convert_response_to_json(content):
+    """Return a JSON object; reject nonobjects or malformed text without logging raw data."""
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError("Expected nonempty JSON text")
+    if "```json" in content:
+        content = content.split("```json", 1)[1].split("```", 1)[0].strip()
     try:
-        # Handle markdown code blocks
-        if isinstance(content, str) and "```json" in content:
-            content = content.split("```json")[1].split("```")[0].strip()
+        result = json.loads(content)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Invalid model JSON at line {exc.lineno}, column {exc.colno}") from None
+    if not isinstance(result, dict):
+        raise ValueError("Expected a JSON object")
+    return result
 
-        # If content is not a string, convert it
-        if not isinstance(content, str):
-            raise ValueError(f"Expected string content, got {type(content)}")
 
-        # Try to parse JSON
-        if not content.strip():
-            raise ValueError("Empty content received - cannot parse JSON")
-
-        return json.loads(content)
-    except json.JSONDecodeError as e:
-        print(f"JSON parsing error: {e}")
-        print(f"Content received: {content[:200]}...")
-        raise Exception(f"Failed to parse JSON response. Content preview: {content[:100]}")
-    except Exception as e:
-        print(f"Error converting response to JSON: {e}")
-        print(f"Content type: {type(content)}, Content: {str(content)[:200]}")
-        raise
-
-def generate_response_with_fn_calls(conv_messsages, event_handler=None, max_iterations=None):
+def generate_response_with_fn_calls(conv_messsages, event_handler=None, max_iterations=None, *, policy=None):
     """Run the original Gemini tool protocol; preserve caller history and result order.
 
     Requires a positive iteration limit and valid initial message list. Returns
@@ -118,17 +117,24 @@ def generate_response_with_fn_calls(conv_messsages, event_handler=None, max_iter
             raise ValueError("Invalid model tool response")
         messages.append(prepare_message(tool_calls=content))
         calls = []
+        call_ids = []
         for part in content:
+            if "functionCall" not in part:
+                continue
             call = part.get("functionCall")
             if not isinstance(call, dict) or not isinstance(call.get("name"), str) or not isinstance(call.get("args", {}), dict):
                 raise ValueError("Malformed tool call")
             calls.append((call["name"], call.get("args", {})))
+            call_ids.append(call.get("id"))
         results = []
-        for result in execute_batch(calls, available_functions):
+        for result in execute_batch(calls, available_functions, policy=policy):
             name, args = calls[result.index]
             if event_handler:
                 event_handler.emit_tool_call(name, args, result.text)
-            results.append({"functionResponse": {"name": name, "response": {"result": result.text}}})
+            reply = {"name": name, "response": {"result": result.text}}
+            if call_ids[result.index] is not None:
+                reply["id"] = call_ids[result.index]
+            results.append({"functionResponse": reply})
         messages.append(prepare_message(tools_response=results))
     final = extract_content(generate_response(messages=messages, thinking_level="medium", tools=[]))
     if not isinstance(final, str):

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import Callable
+import logging
 import operator
 import re
 
@@ -113,19 +114,27 @@ class PolicyEngine:
     def __post_init__(self) -> None:
         """Copy rule list; reject empty script or duplicate names."""
         object.__setattr__(self, "rules", tuple(self.rules))
-        if not self.rules or len({r.name for r in self.rules}) != len(self.rules):
+        if not self.rules or not all(isinstance(r, Rule) for r in self.rules) or len({r.name for r in self.rules}) != len(self.rules):
             raise PolicySyntaxError("Invalid policy list")
 
     def actions(self, state: Telemetry, allowed: frozenset[str] = ACTIONS) -> tuple[str, ...]:
         """Evaluate rules concurrently; return matching stage actions in file order."""
         with ThreadPoolExecutor(max_workers=4) as pool:
             matches = tuple(pool.map(lambda r: r.matches(state), self.rules))
-        return tuple(dict.fromkeys(r.action for r, matched in zip(self.rules, matches)
-                                   if matched and r.action in allowed))
+        actions = tuple(dict.fromkeys(r.action for r, matched in zip(self.rules, matches)
+                                      if matched and r.action in allowed))
+        if actions:
+            logging.getLogger("researchflow.policy").debug("Telemetry=%s actions=%s", state, actions)
+        return actions
 
 
 @lru_cache(maxsize=1)
 def default_policy() -> PolicyEngine:
     """Load the ten-rule grammar-validated script; propagate invalid scripts."""
     path = Path(__file__).with_name("rules") / "research_rules.rr"
+    return PolicyEngine(parse_script(path.read_text(encoding="utf-8")))
+
+
+def load_policy(path: Path) -> PolicyEngine:
+    """Read a UTF-8 script and return its validated engine; raise on invalid input."""
     return PolicyEngine(parse_script(path.read_text(encoding="utf-8")))
